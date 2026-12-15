@@ -5,7 +5,7 @@ This is a simple command line utility for programming ARM-based MCUs
 through CMSIS-DAP SWD interface. It works on Linux, Mac OS X and Windows.
 It was tested with  WCH-LinkE (DAP-mode), PWLink-2, easy DAP-Link (stm32f072 based), SLogic Combo8.
 
-[here](https://taradov.com/bin/edbg/)-based
+based on EDBG at Alex Taradov [here](https://github.com/ataradov/edbg)
 
 ## V2 - Features
 
