@@ -21,7 +21,7 @@ based on EDBG at Alex Taradov [here](https://github.com/ataradov/edbg)
 target: py32f002a
 
 - renamed target from py32f0xx
-- FactoryConfig is checked, and intrnal tag name, memory size and mask pins are displayed (verbose).
+- FactoryConfig checking, and intrnal tag name, memory size and mask pins are displayed (verbose).
 - lock const RDP setting 0x55 instead of 0xEE.
 - adjustable HSI MCU changed at Clock. 
 
