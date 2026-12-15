@@ -23,7 +23,7 @@ target: py32f002a
 - renamed target from py32f0xx
 - FactoryConfig checking, and intrnal tag name, memory size and mask pins are displayed (verbose).
 - lock const RDP setting 0x55 instead of 0xEE.
-- adjustable HSI MCU changed at Clock. 
+- HSI MCU changes depending on the set DAP Clock. 
 
 ### PY32F002B
 
@@ -43,7 +43,7 @@ target: py32f040
 - new target.
 - FactoryConfig checking, and intrnal tag name, memory size and mask pins are displayed (verbose).
 - lock const RDP setting 0x55.
-- adjustable HSI MCU changed at Clock. 
+- HSI MCU changes depending on the set DAP Clock. 
 
 ## Dependencies
 
