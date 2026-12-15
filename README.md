@@ -23,15 +23,15 @@ target: py32f002a
 - rename target from py32f0xx
 - check FactoryConfig and get tag name, mem size, and mask pins.
 - lock const RDP set 0x55 instead of 0xEE.
+- adjustable HSI MCU from Clock. 
 
 ### PY32F002B
 
 target: py32f002b
 
 - new target.
-- many differences from f002a, which is why it has been assigned to a separate target.
+- many differences from py32f002a, which is why it has been assigned to a separate target.
 - lock is implemented via RDP, not via RM.
-- adjustable HSI MCU from Clock. 
 - set HSI MCU is 24 MHz.
 
 // However, there is a problem when using it with the RST signal from the programmer.
@@ -41,7 +41,6 @@ target: py32f002b
 target: py32f040
 
 - new target.
-- rename target from py32f0xx.
 - check FactoryConfig and get tag name and mask pins.
 - lock const RDP set 0x55.
 - adjustable HSI MCU from Clock. 
