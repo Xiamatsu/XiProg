@@ -1,0 +1,11 @@
+{
+    "makefile.configureOnOpen": true,
+    "makefile.makePath": "C:/GCC/tools/bin",
+    "makefile.launchConfigurations": [
+        {
+            "cwd": "c:\\MCU\\PY32\\edbg2",
+            "binaryPath": "c:\\MCU\\PY32\\edbg2\\edbg.exe",
+            "binaryArgs": []
+        }
+    ]
+}

@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "name": "My Project",
+      "intelliSenseMode": "gcc-x64",
+      "cStandard": "c17",
+      "cppStandard": "c++20",
+      "compilerPath": "C:/GCC/bin/gcc.exe",
+      "includePath": [
+        "C:/GCC/x86_64-w64-mingw32/include",
+        "./main",
+        "./targets",
+        "C:/GCC/x86_64-w64-mingw32/lib"
+      ],
+      "defines": [
+        "DEBUG",
+        "MY_DEFINE=1"
+      ],
+      "browse": {
+        "path": [
+          "${workspaceFolder}"
+        ],
+        "limitSymbolsToIncludedHeaders": true
+      }
+    }
+  ],
+  "version": 4,
+  "enableConfigurationSquiggles": true
+}
