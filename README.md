@@ -9,7 +9,7 @@ based on EDBG at Alex Taradov [here](https://github.com/ataradov/edbg)
 
 ## V2 - Features
 
-- Delete many MCU.
+- Deleted many MCU.
 - Mainly support PY32  ( later N32, CW32 ).
 - Retained in this version STM32G0, STM32G4, GD32F4.
 - Default clock DAP-Link is 24 MHz.
@@ -20,9 +20,9 @@ based on EDBG at Alex Taradov [here](https://github.com/ataradov/edbg)
 
 target: py32f002a
 
-- rename target from py32f0xx
+- renamed target from py32f0xx
 - check FactoryConfig and get tag name, mem size, and mask pins.
-- lock const RDP set 0x55 instead of 0xEE.
+- lock const RDP setting 0x55 instead of 0xEE.
 - adjustable HSI MCU from Clock. 
 
 ### PY32F002B
@@ -31,7 +31,7 @@ target: py32f002b
 
 - new target.
 - many differences from py32f002a, which is why it has been assigned to a separate target.
-- lock is implemented via RDP, not via RM.
+- lock is implemented via RDP, not via SDK as recommended.
 - set HSI MCU is 24 MHz.
 
 // However, there is a problem when using it with the RST signal from the programmer.
@@ -42,7 +42,7 @@ target: py32f040
 
 - new target.
 - check FactoryConfig and get tag name and mask pins.
-- lock const RDP set 0x55.
+- lock const RDP setting 0x55.
 - adjustable HSI MCU from Clock. 
 
 ## Dependencies
