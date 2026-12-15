@@ -41,7 +41,7 @@ target: py32f002b
 target: py32f040
 
 - new target.
-- FactoryConfig is checked, and intrnal tag name, memory size and mask pins are displayed (verbose).
+- FactoryConfig checking, and intrnal tag name, memory size and mask pins are displayed (verbose).
 - lock const RDP setting 0x55.
 - adjustable HSI MCU changed at Clock. 
 
