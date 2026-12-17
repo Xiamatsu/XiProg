@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Copyright (c) 2024, Alex Taradov <alex@taradov.com>. All rights reserved.
+// Copyright (c) 2024, Xiamatsu. All rights reserved.
 
 /*-- Includes ----------------------------------------------------------------*/
 #include <unistd.h>
@@ -8,7 +8,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include "target.h"
-#include "edbg.h"
+#include "xiprog.h"
 #include "dap.h"
 
 /*- Definitions -------------------------------------------------------------*/

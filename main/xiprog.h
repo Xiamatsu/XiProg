@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Copyright (c) 2013-2022, Alex Taradov <alex@taradov.com>. All rights reserved.
+// Copyright (c) 2026, Xiamatsu. All rights reserved.
 
-#ifndef _EDBG_H_
-#define _EDBG_H_
+#ifndef _XIPROG_H_
+#define _XIPROG_H_
 
 /*- Includes ----------------------------------------------------------------*/
 #include <assert.h>
@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define __EDBG_VERSION__  2.10
+#define __XIPROG_VERSION__  0.10
 
 /*- Definitions -------------------------------------------------------------*/
 #define ARRAY_SIZE(x)  ((int)(sizeof(x) / sizeof(0[x])))
@@ -33,5 +33,5 @@ int load_file(char *name, uint8_t *data, int size);
 void save_file(char *name, uint8_t *data, int size);
 uint8_t *mem_find(uint8_t *haystack, int haystack_size, uint8_t *needle, int needle_size);
 
-#endif // _EDBG_H_
+#endif // _XIPROG_H_
 

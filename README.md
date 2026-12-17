@@ -1,11 +1,11 @@
 
-# CMSIS-DAP programmer
+# XiProg - CMSIS-DAP programmer
 
 This is a simple command line utility for programming ARM-based MCUs
 through CMSIS-DAP SWD interface. It works on Linux, Mac OS X and Windows.
 It was tested with  WCH-LinkE (DAP-mode), PWLink-2, easy DAP-Link (stm32f072 based), SLogic Combo8.
 
-based on EDBG at Alex Taradov [here](https://github.com/ataradov/edbg)
+//  based on EDBG from Alex Taradov [here](https://github.com/ataradov/edbg)
 
 ## V2 - Features
 
@@ -69,7 +69,7 @@ you will need:
 ## Usage
 
 ``` text
-Usage: edbg [options]
+Usage: xiprog [options]
 Options:
   -h, --help                 print this help message and exit
   -b, --verbose              print verbose messages
@@ -111,8 +111,8 @@ Exact fuse bits locations and values are target-dependent.
 ## Examples
 
 ``` text
->edbg -b -t py32f002a -F r0,:, 
-EDBG version 2.00 by Xiamatsu
+>xiprog -b -t py32f002a -F r0,:, 
+XiProg version 0.10 by Xiamatsu
 
 Debugger: wch.cn WCH-Link 79BB8F06FE56 2.0.0 (SJ, 2)
 Using CMSIS-DAP v2

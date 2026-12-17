@@ -3,8 +3,8 @@ UNAME ?= $(shell uname)
 
 SRCS = \
   ./main/dap.c \
-  ./main/edbg.c \
   ./main/utils.c \
+  ./main/xiprog.c \
   ./targets/target.c \
   ./targets/target_st_stm32g0.c \
   ./targets/target_st_stm32g4.c \
@@ -17,17 +17,17 @@ SRCS = \
 HDRS = \
   ./main/dap.h \
   ./main/dbg.h \
-  ./main/edbg.h \
   ./main/utils.h \
+  ./main/xiprog.h \
   ./targets/target.h
 
 ifeq ($(UNAME), Linux)
-  BIN = edbg
+  BIN = xiprog
   SRCS += ./main/dbg_lin.c
   LIBS += -ludev
 else
   ifeq ($(UNAME), Darwin)
-    BIN = edbg
+    BIN = xiprog
     SRCS += ./main/dbg_mac.c
     LIBS += -framework IOKit
     LIBS += -framework Foundation
@@ -37,7 +37,7 @@ else
     INCLUDE_PATHS = -IC:/GCC/x86_64-w64-mingw32/include -I./main -I./targets
     LIB_PATHS = -LC:/GCC/x86_64-w64-mingw32/lib
     GCC_PATH = C:/GCC/bin
-    BIN = edbg.exe
+    BIN = xiprog.exe
     SRCS += ./main/dbg_win.c
     LIBS += -lhid -lwinusb -lsetupapi
   endif

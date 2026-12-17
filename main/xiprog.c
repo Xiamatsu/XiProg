@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Copyright (c) 2013-2024, Alex Taradov <alex@taradov.com>. All rights reserved.
+// Copyright (c) 2026, Xiamatsu. All rights reserved.
 
 /*- Includes ----------------------------------------------------------------*/
 #include <time.h>
@@ -18,7 +18,7 @@
 #include <windows.h>
 #endif
 #include "target.h"
-#include "edbg.h"
+#include "xiprog.h"
 #include "dap.h"
 #include "dbg.h"
 
@@ -480,7 +480,7 @@ int main(int argc, char **argv)
   target_ops_t *target_ops;
   bool active_actions;
 
-  message("EDBG version %.2f by Xiamatsu\n\n", __EDBG_VERSION__);
+  message("XiProg version %.2f by Xiamatsu\n\n", __XIPROG_VERSION__);
   
   parse_command_line(argc, argv);
 

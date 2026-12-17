@@ -11,7 +11,7 @@
 #include <hidsdi.h>
 #include <hidpi.h>
 #include "dbg.h"
-#include "edbg.h"
+#include "xiprog.h"
 
 #undef interface
 

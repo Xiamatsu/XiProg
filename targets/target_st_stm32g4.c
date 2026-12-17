@@ -8,7 +8,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include "target.h"
-#include "edbg.h"
+#include "xiprog.h"
 #include "dap.h"
 
 /*- Definitions -------------------------------------------------------------*/
