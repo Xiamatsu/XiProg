@@ -13,6 +13,7 @@ based on EDBG at Alex Taradov [here](https://github.com/ataradov/edbg)
 - Mainly support PY32  ( later N32, CW32 ).
 - Retained in this version STM32G0, STM32G4, GD32F4.
 - Default clock DAP-Link is 24 MHz.
+- PY32 system flash rewrite.
 
 ## PY32
 
@@ -44,6 +45,17 @@ target: py32f040
 - FactoryConfig checking, and intrnal tag name, memory size and mask pins are displayed (verbose).
 - lock const RDP setting 0x55.
 - HSI MCU changes depending on the set DAP Clock. 
+
+### PY32 system flash rewrite (bootloader)
+
+target: py32system
+
+- new target.
+- py32f002a,f003,f030 -  3456 byte at 0x1FFF0000 (page 128 byte).
+- py32f040,f071,f072  - 12035 byte at 0x1FFF0000 (page 256 byte).
+- functions  (lock,unlock,erase,program,read,read optr)
+- offset option is supported (it is a multiple of the page size). 
+
 
 ## Dependencies
 

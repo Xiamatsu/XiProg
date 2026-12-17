@@ -9,6 +9,7 @@ SRCS = \
   ./targets/target_st_stm32g0.c \
   ./targets/target_st_stm32g4.c \
   ./targets/target_gd_gd32f4xx.c \
+  ./targets/target_puya_py32system.c \
   ./targets/target_puya_py32f002a.c \
   ./targets/target_puya_py32f002b.c \
   ./targets/target_puya_py32f040.c \

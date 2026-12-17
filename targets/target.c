@@ -36,6 +36,7 @@ extern target_ops_t target_gd_gd32f4xx_ops;
 //extern target_ops_t target_nu_m480_ops;
 //extern target_ops_t target_lattice_lcmxo2_ops;
 //extern target_ops_t target_rpi_rp2040_ops;
+extern target_ops_t target_puya_py32system_ops;
 extern target_ops_t target_puya_py32f002a_ops;
 extern target_ops_t target_puya_py32f002b_ops;
 extern target_ops_t target_puya_py32f040_ops;
@@ -56,6 +57,7 @@ static target_t targets[] =
   //{ NULL,		"Nuvoton M480",						&target_nu_m480_ops },
   //{ NULL,		"Lattice LCMXO2",					&target_lattice_lcmxo2_ops },
   //{ NULL,		"Raspberry Pi RP2040 (external flash)", 		&target_rpi_rp2040_ops },
+  { NULL,		"Puya PY32F002A,F003,F030,F040,F071,F072 system flash",		&target_puya_py32system_ops },
   { NULL,		"Puya PY32F002A,F003,F030", 				&target_puya_py32f002a_ops },
   { NULL,		"Puya PY32F002B", 					&target_puya_py32f002b_ops },
   { NULL,		"Puya PY32F040,F071,F072", 				&target_puya_py32f040_ops },
