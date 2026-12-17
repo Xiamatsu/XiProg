@@ -15,7 +15,7 @@
 #include <linux/usb/ch9.h>
 #include <linux/usbdevice_fs.h>
 #include <libudev.h>
-#include "edbg.h"
+#include "xiprog.h"
 #include "dbg.h"
 
 /*- Definitions -------------------------------------------------------------*/

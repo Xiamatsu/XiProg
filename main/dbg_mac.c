@@ -11,7 +11,7 @@
 #include <IOKit/IOKitLib.h>
 #include <IOKit/hid/IOHIDLib.h>
 #include <IOKit/hid/IOHIDDevice.h>
-#include "edbg.h"
+#include "xiprog.h"
 #include "dbg.h"
 
 /*- Definitions -------------------------------------------------------------*/

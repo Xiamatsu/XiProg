@@ -22,6 +22,7 @@ HDRS = \
   ./targets/target.h
 
 ifeq ($(UNAME), Linux)
+  INCLUDE_PATHS = -I./main -I./targets
   BIN = xiprog
   SRCS += ./main/dbg_lin.c
   LIBS += -ludev
