@@ -7,9 +7,9 @@ It was tested with  WCH-LinkE (DAP-mode), PWLink-2, easy DAP-Link (stm32f072 bas
 
 //  based on EDBG from Alex Taradov [here](https://github.com/ataradov/edbg)
 
-## V2 - Features
+## Features
 
-- Deleted many MCU.
+- Deleted many MCU (from based EDBG).
 - Mainly support PY32  ( later N32, CW32 ).
 - Retained in this version STM32G0, STM32G4, GD32F4.
 - Default clock DAP-Link is 24 MHz.

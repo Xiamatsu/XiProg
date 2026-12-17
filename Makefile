@@ -36,7 +36,7 @@ else
   else
     INCLUDE_PATHS = -IC:/GCC/x86_64-w64-mingw32/include -I./main -I./targets
     LIB_PATHS = -LC:/GCC/x86_64-w64-mingw32/lib
-    GCC_PATH = C:/GCC/bin
+    GCC_PATH = C:/GCC/bin/
     BIN = xiprog.exe
     SRCS += ./main/dbg_win.c
     LIBS += -lhid -lwinusb -lsetupapi
@@ -49,7 +49,7 @@ CFLAGS += -W -Wall -Wextra -Oz -std=gnu11
 all: $(BIN)
 
 $(BIN): $(SRCS) $(HDRS)
-	$(GCC_PATH)/$(COMPILER) $(CFLAGS) $(INCLUDE_PATHS) $(LIB_PATHS) $(SRCS) $(LIBS) -o $(BIN)
+	$(GCC_PATH)$(COMPILER) $(CFLAGS) $(INCLUDE_PATHS) $(LIB_PATHS) $(SRCS) $(LIBS) -o $(BIN)
 
 clean:
 	rm -rvf $(BIN)
