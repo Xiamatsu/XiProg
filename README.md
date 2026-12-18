@@ -1,9 +1,11 @@
 
-# XiProg - CMSIS-DAP programmer
+# XiProg - CMSIS-DAP / ST-Link V2 programmer
 
 This is a simple command line utility for programming ARM-based MCUs
-through CMSIS-DAP SWD interface. It works on Linux, Mac OS X and Windows.
+through CMSIS-DAP or ST-Link/V2 SWD interface. It works on Linux, Mac OS X and Windows.
 It was tested with  WCH-LinkE (DAP-mode), PWLink-2, easy DAP-Link (stm32f072 based), SLogic Combo8.
+ST-Link/V2 (`0483:3748`), ST-Link/V2-1 (`0483:374b`, `0483:3752`) and `0483:374a`
+probes are supported on Linux (SWD only).
 
 //  based on EDBG from Alex Taradov [here](https://github.com/ataradov/edbg)
 
@@ -14,6 +16,8 @@ It was tested with  WCH-LinkE (DAP-mode), PWLink-2, easy DAP-Link (stm32f072 bas
 - Retained in this version STM32G0, STM32G4, GD32F4.
 - Default clock DAP-Link is 24 MHz.
 - PY32 system flash rewrite.
+- ST-Link/V2 and ST-Link/V2-1 support (SWD, Linux).
+- Select a specific debugger version with `-d` (`1`/`2` for CMSIS-DAP, `3` for ST-Link).
 
 ## PY32
 
@@ -73,7 +77,7 @@ Usage: xiprog [options]
 Options:
   -h, --help                 print this help message and exit
   -b, --verbose              print verbose messages
-  -d, --version <version>    use a specified CMSIS-DAP version (default is best available)
+  -d, --version <version>    use a specified debugger version: 1, 2 (CMSIS-DAP) or 3 (ST-Link)
   -x, --reset <duration>     assert the reset pin before any other operation (duration in ms)
   -e, --erase                perform a chip erase before programming
   -p, --program              program the chip

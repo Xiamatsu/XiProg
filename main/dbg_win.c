@@ -343,6 +343,35 @@ int dbg_get_packet_size(void)
 }
 
 //-----------------------------------------------------------------------------
+bool dbg_is_stlink(void)
+{
+  return g_debugger && (0 != (g_debugger->versions & DBG_STLINK_V2));
+}
+
+//-----------------------------------------------------------------------------
+char *dbg_get_serial(void)
+{
+  return g_debugger ? g_debugger->serial : "";
+}
+
+//-----------------------------------------------------------------------------
+void dbg_stlink_write(uint8_t *data, int size)
+{
+  (void)data;
+  (void)size;
+  error_exit("ST-Link is not supported on this platform");
+}
+
+//-----------------------------------------------------------------------------
+int dbg_stlink_read(uint8_t *data, int max_size)
+{
+  (void)data;
+  (void)max_size;
+  error_exit("ST-Link is not supported on this platform");
+  return 0;
+}
+
+//-----------------------------------------------------------------------------
 int dbg_dap_cmd(uint8_t *data, int resp_size, int req_size)
 {
   uint8_t buf[DBG_MAX_EP_SIZE + 1];

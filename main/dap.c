@@ -10,6 +10,7 @@
 #include "xiprog.h"
 #include "dap.h"
 #include "dbg.h"
+#include "stlink.h"
 
 /*- Definitions -------------------------------------------------------------*/
 enum
@@ -251,6 +252,9 @@ void dap_led(int index, int state)
 {
   uint8_t buf[3];
 
+  if (dbg_is_stlink())
+    return;
+
   buf[0] = ID_DAP_LED;
   buf[1] = index;
   buf[2] = state;
@@ -264,6 +268,16 @@ void dap_connect(int interf)
 {
   uint8_t buf[2];
   int cap = (DAP_INTERFACE_SWD == interf) ? DAP_CAP_SWD : DAP_CAP_JTAG;
+
+  if (dbg_is_stlink())
+  {
+    if (DAP_INTERFACE_SWD != interf)
+      error_exit("ST-Link: only SWD interface is supported");
+
+    stlink_enter_swd();
+    dap_interface = interf;
+    return;
+  }
 
   buf[0] = ID_DAP_CONNECT;
   buf[1] = cap;
@@ -279,6 +293,13 @@ void dap_disconnect(void)
 {
   uint8_t buf[1];
 
+  if (dbg_is_stlink())
+  {
+    stlink_exit_debug();
+    dap_interface = DAP_INTERFACE_NONE;
+    return;
+  }
+
   buf[0] = ID_DAP_DISCONNECT;
   dbg_dap_cmd(buf, sizeof(buf), 1);
 
@@ -289,6 +310,12 @@ void dap_disconnect(void)
 void dap_swj_clock(uint32_t clock)
 {
   uint8_t buf[5];
+
+  if (dbg_is_stlink())
+  {
+    stlink_set_swdclk(clock);
+    return;
+  }
 
   buf[0] = ID_DAP_SWJ_CLOCK;
   buf[1] = clock & 0xff;
@@ -304,6 +331,9 @@ void dap_swj_clock(uint32_t clock)
 void dap_transfer_configure(uint8_t idle, uint16_t retry, uint16_t match_retry)
 {
   uint8_t buf[6];
+
+  if (dbg_is_stlink())
+    return;
 
   buf[0] = ID_DAP_TRANSFER_CONFIGURE;
   buf[1] = idle;
@@ -321,6 +351,9 @@ void dap_swd_configure(int cfg)
 {
   uint8_t buf[2];
 
+  if (dbg_is_stlink())
+    return;
+
   buf[0] = ID_DAP_SWD_CONFIGURE;
   buf[1] = cfg;
   dbg_dap_cmd(buf, sizeof(buf), 2);
@@ -332,6 +365,9 @@ void dap_swd_configure(int cfg)
 void dap_jtag_configure(int count, int *ir_len)
 {
   uint8_t buf[32];
+
+  if (dbg_is_stlink())
+    error_exit("ST-Link: JTAG interface is not supported");
 
   buf[0] = ID_DAP_JTAG_CONFIGURE;
   buf[1] = count;
@@ -349,10 +385,82 @@ void dap_jtag_set_index(int index)
 }
 
 //-----------------------------------------------------------------------------
+static int dap_info_copy(const uint8_t *src, int len, uint8_t *data, int size)
+{
+  if (size <= 0)
+    return 0;
+
+  int rsize = (len < size) ? len : size;
+
+  if (rsize > 0)
+    memcpy(data, src, rsize);
+
+  if (rsize < size)
+    data[rsize] = 0;
+
+  return rsize;
+}
+
+//-----------------------------------------------------------------------------
+static int dap_info_copy_string(const char *str, uint8_t *data, int size)
+{
+  return dap_info_copy((const uint8_t *)str, (int)strlen(str), data, size);
+}
+
+//-----------------------------------------------------------------------------
 int dap_info(int info, uint8_t *data, int size)
 {
   uint8_t buf[256];
   int rsize;
+
+  if (dbg_is_stlink())
+  {
+    switch (info)
+    {
+      case DAP_INFO_VENDOR:
+        return dap_info_copy_string("STMicroelectronics", data, size);
+
+      case DAP_INFO_PRODUCT:
+        return dap_info_copy_string("ST-LINK/V2", data, size);
+
+      case DAP_INFO_SER_NUM:
+        return dap_info_copy_string(dbg_get_serial(), data, size);
+
+      case DAP_INFO_CMSIS_DAP_VER:
+      case DAP_INFO_FW_VER:
+        return dap_info_copy_string(stlink_get_version_string(), data, size);
+
+      case DAP_INFO_DEVICE_VENDOR:
+        return dap_info_copy_string("STMicroelectronics", data, size);
+
+      case DAP_INFO_DEVICE_NAME:
+        return dap_info_copy_string("ST-LINK/V2", data, size);
+
+      case DAP_INFO_CAPABILITIES:
+      {
+        uint8_t caps = DAP_CAP_SWD;
+        return dap_info_copy(&caps, 1, data, size);
+      }
+
+      case DAP_INFO_PACKET_SIZE:
+      {
+        uint16_t packet_size = dbg_get_packet_size();
+        uint8_t value[2] = { packet_size & 0xff, (packet_size >> 8) & 0xff };
+        return dap_info_copy(value, sizeof(value), data, size);
+      }
+
+      case DAP_INFO_PACKET_COUNT:
+      {
+        uint8_t value = 1;
+        return dap_info_copy(&value, 1, data, size);
+      }
+
+      default:
+        if (size > 0)
+          data[0] = 0;
+        return 0;
+    }
+  }
 
   buf[0] = ID_DAP_INFO;
   buf[1] = info;
@@ -383,7 +491,14 @@ void dap_reset_link(void)
 {
   uint8_t buf[32];
 
-  if (DAP_INTERFACE_SWD == dap_interface)
+  if (dbg_is_stlink())
+  {
+    check(DAP_INTERFACE_SWD == dap_interface,
+        "ST-Link: SWD interface must be selected before resetting link");
+
+    stlink_reset_link();
+  }
+  else if (DAP_INTERFACE_SWD == dap_interface)
   {
     if (dap_dp_version == 1)
     {
@@ -529,6 +644,12 @@ void dap_reset_target(void)
 {
   uint8_t buf[1];
 
+  if (dbg_is_stlink())
+  {
+    stlink_reset_sys();
+    return;
+  }
+
   buf[0] = ID_DAP_RESET_TARGET;
   dbg_dap_cmd(buf, sizeof(buf), 1);
 
@@ -540,6 +661,15 @@ void dap_reset_target_hw(int state)
 {
   uint8_t buf[7];
   int value = state ? (DAP_SWJ_SWCLK_TCK | DAP_SWJ_SWDIO_TMS) : 0;
+
+  if (dbg_is_stlink())
+  {
+    stlink_drive_nrst(0);
+    sleep_ms(10);
+    stlink_drive_nrst(1);
+    sleep_ms(10);
+    return;
+  }
 
   //-------------
   buf[0] = ID_DAP_SWJ_PINS;
@@ -570,6 +700,12 @@ void dap_reset_target_hw(int state)
 void dap_reset_pin(int state)
 {
   uint8_t buf[7];
+
+  if (dbg_is_stlink())
+  {
+    stlink_drive_nrst(state ? 1 : 0);
+    return;
+  }
 
   buf[0] = ID_DAP_SWJ_PINS;
   buf[1] = state ? DAP_SWJ_nRESET : 0; // Value
@@ -782,10 +918,157 @@ static bool buffer_request(dap_request_t *req)
 }
 
 //-----------------------------------------------------------------------------
+static int dap_request_width(uint8_t size)
+{
+  if (TRANSFER_SIZE_BYTE == size)
+    return 1;
+
+  if (TRANSFER_SIZE_HALF == size)
+    return 2;
+
+  if (TRANSFER_SIZE_WORD == size)
+    return 4;
+
+  return 0;
+}
+
+//-----------------------------------------------------------------------------
+static void dap_stlink_transfer(void)
+{
+  static uint8_t buf[TRANSFER_SIZE * sizeof(uint32_t)];
+  int i = 0;
+
+  dap_response_count = 0;
+
+  while (i < dap_request_count)
+  {
+    dap_request_t *req = &dap_request[i];
+
+    if (TRANSFER_TYPE_READ == req->type || TRANSFER_TYPE_WRITE == req->type)
+    {
+      int width = dap_request_width(req->size);
+      uint32_t base = req->addr;
+      int total = 0;
+      int count = 0;
+      bool is_write = (TRANSFER_TYPE_WRITE == req->type);
+
+      check(width > 0, "ST-Link: invalid transfer size (%d)", req->size);
+
+      // Coalesce contiguous requests into a single memory command.
+      for (int j = i; j < dap_request_count; j++)
+      {
+        dap_request_t *r = &dap_request[j];
+        int w = dap_request_width(r->size);
+
+        if (r->type != req->type || w <= 0 || r->addr != base + total)
+          break;
+
+        if (total + w > (int)sizeof(buf))
+          break;
+
+        if (is_write)
+        {
+          for (int b = 0; b < w; b++)
+            buf[total + b] = (r->data >> (b * 8)) & 0xff;
+        }
+
+        total += w;
+        count++;
+      }
+
+      if (is_write)
+        stlink_write_memory(base, buf, total);
+      else
+        stlink_read_memory(base, buf, total);
+
+      int offset = 0;
+
+      for (int k = 0; k < count; k++)
+      {
+        dap_request_t *r = &dap_request[i + k];
+        int w = dap_request_width(r->size);
+
+        if (is_write)
+        {
+          dap_response[dap_response_count++] = r->data;
+        }
+        else
+        {
+          uint32_t value = 0;
+
+          for (int b = 0; b < w; b++)
+            value |= (uint32_t)buf[offset + b] << (b * 8);
+
+          dap_response[dap_response_count++] = value;
+        }
+
+        offset += w;
+      }
+
+      i += count;
+    }
+    else if (TRANSFER_TYPE_WRITE_READ == req->type)
+    {
+      uint32_t value = 0;
+
+      if (TRANSFER_SIZE_BYTE == req->size)
+      {
+        stlink_write_byte(req->addr, req->data);
+        value = stlink_read_byte(req->addr);
+      }
+      else if (TRANSFER_SIZE_HALF == req->size)
+      {
+        stlink_write_half(req->addr, req->data);
+        value = stlink_read_half(req->addr);
+      }
+      else if (TRANSFER_SIZE_WORD == req->size)
+      {
+        stlink_write_word(req->addr, req->data);
+        value = stlink_read_word(req->addr);
+      }
+      else
+      {
+        error_exit("ST-Link: invalid transfer size (%d)", req->size);
+      }
+
+      dap_response[dap_response_count++] = value;
+      i++;
+    }
+    else if (TRANSFER_TYPE_READ_REG == req->type)
+    {
+      if (SWD_DP_R_IDCODE == req->addr)
+        dap_response[dap_response_count++] = stlink_read_idcode();
+      else
+        dap_response[dap_response_count++] = stlink_read_dp_reg(req->addr);
+
+      i++;
+    }
+    else if (TRANSFER_TYPE_WRITE_REG == req->type)
+    {
+      stlink_write_dp_reg(req->addr, req->data);
+      dap_response[dap_response_count++] = req->data;
+      i++;
+    }
+    else
+    {
+      error_exit("ST-Link: unknown transfer request type (%d)", req->type);
+    }
+  }
+
+  dap_request_count = 0;
+}
+
+//-----------------------------------------------------------------------------
 void dap_transfer(void)
 {
   int count, status;
   uint32_t *data;
+
+  if (dbg_is_stlink())
+  {
+    dap_stlink_transfer();
+    return;
+  }
 
   dap_response_count = 0;
   dap_csw = 0;
@@ -901,6 +1184,12 @@ void dap_read_block(uint32_t addr, uint8_t *data, int size)
   if (size == 0)
     return;
 
+  if (dbg_is_stlink())
+  {
+    stlink_read_memory(addr, data, size);
+    return;
+  }
+
   while (rem && (ptr % sizeof(uint32_t)))
   {
     dap_read_byte_req(ptr);
@@ -953,6 +1242,12 @@ void dap_write_block(uint32_t addr, uint8_t *data, int size)
   if (size == 0)
     return;
 
+  if (dbg_is_stlink())
+  {
+    stlink_write_memory(addr, data, size);
+    return;
+  }
+
   while (size && (addr % sizeof(uint32_t)))
   {
     dap_write_byte_req(addr, *data);
@@ -983,6 +1278,14 @@ void dap_write_block(uint32_t addr, uint8_t *data, int size)
 //-----------------------------------------------------------------------------
 uint32_t dap_read_idcode(void)
 {
+  if (dbg_is_stlink())
+  {
+    if (DAP_INTERFACE_SWD == dap_interface)
+      return stlink_read_idcode();
+
+    return 0;
+  }
+
   if (DAP_INTERFACE_SWD == dap_interface)
   {
     dap_read_idcode_req();

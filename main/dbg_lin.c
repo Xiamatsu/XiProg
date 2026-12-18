@@ -17,9 +17,11 @@
 #include <libudev.h>
 #include "xiprog.h"
 #include "dbg.h"
+#include "stlink.h"
 
 /*- Definitions -------------------------------------------------------------*/
 #define CONTROL_TIMEOUT    150 // ms
+#define STLINK_BULK_TIMEOUT 1000 // ms
 #define LANGID_US_ENGLISH  0x0409
 
 /*- Variables ---------------------------------------------------------------*/
@@ -56,8 +58,19 @@ static char *get_string(int fd, int index)
   {
     str = buf_alloc(len + 1);
 
+    int n = 0;
+
     for (int i = 0; i < len; i++)
-      str[i] = isprint(buf[i+1]) ? buf[i+1] : '?';
+    {
+      uint16_t ch = buf[i+1];
+
+      if (0 == ch)
+        break;
+
+      str[n++] = (ch < 0x80 && isprint((int)ch)) ? (char)ch : '?';
+    }
+
+    str[n] = '\0';
   }
 
   return str;
@@ -87,6 +100,67 @@ static bool is_dap_str(char *str)
 }
 
 //-----------------------------------------------------------------------------
+static bool is_stlink_id(int vid, int pid)
+{
+  return (0x0483 == vid) &&
+      (0x3748 == pid || 0x374a == pid || 0x374b == pid || 0x3752 == pid);
+}
+
+//-----------------------------------------------------------------------------
+static void parse_stlink_descriptors(debugger_t *debugger, uint8_t *desc, int size)
+{
+  struct usb_interface_descriptor *intf = NULL;
+  struct usb_endpoint_descriptor *in = NULL;
+  struct usb_endpoint_descriptor *out = NULL;
+
+  while (size >= (int)sizeof(struct usb_descriptor_header))
+  {
+    struct usb_descriptor_header *hdr = (struct usb_descriptor_header *)desc;
+
+    if (hdr->bLength < sizeof(struct usb_descriptor_header) || hdr->bLength > size)
+      break;
+
+    if (USB_DT_INTERFACE == hdr->bDescriptorType)
+    {
+      struct usb_interface_descriptor *interface = (struct usb_interface_descriptor *)desc;
+
+      intf = NULL;
+      in = NULL;
+      out = NULL;
+
+      if (USB_CLASS_VENDOR_SPEC == interface->bInterfaceClass &&
+          interface->bNumEndpoints >= 2)
+        intf = interface;
+    }
+    else if (USB_DT_ENDPOINT == hdr->bDescriptorType && intf)
+    {
+      struct usb_endpoint_descriptor *ep = (struct usb_endpoint_descriptor *)desc;
+
+      if (usb_endpoint_xfer_bulk(ep) && ep->wMaxPacketSize)
+      {
+        if (usb_endpoint_dir_in(ep))
+          in = ep;
+        else
+          out = ep;
+
+        if (in && out)
+        {
+          debugger->stlink_interface = intf->bInterfaceNumber;
+          debugger->stlink_tx_ep     = out->bEndpointAddress;
+          debugger->stlink_rx_ep     = in->bEndpointAddress;
+          debugger->stlink_ep_size   = in->wMaxPacketSize;
+          debugger->versions        |= DBG_STLINK_V2;
+          return;
+        }
+      }
+    }
+
+    desc += hdr->bLength;
+    size -= hdr->bLength;
+  }
+}
+
+//-----------------------------------------------------------------------------
 static void parse_descriptors(debugger_t *debugger, int fd, uint8_t *desc, int size)
 {
   memset(debugger, 0, sizeof(debugger_t));
@@ -100,6 +174,12 @@ static void parse_descriptors(debugger_t *debugger, int fd, uint8_t *desc, int s
   debugger->product      = get_string(fd, device->iProduct);
   debugger->vid          = device->idVendor;
   debugger->pid          = device->idProduct;
+
+  if (is_stlink_id(device->idVendor, device->idProduct))
+  {
+    parse_stlink_descriptors(debugger, desc, size);
+    return;
+  }
 
   while (1)
   {
@@ -239,9 +319,12 @@ void dbg_open(debugger_t *debugger, int version)
   if (g_debugger_fd < 0)
     error_exit("unable to open device %s: %s",  g_debugger->path, strerror(errno));
 
+  bool stlink = (DBG_STLINK_V2 == version);
+
   g_debugger->use_v2 = (DBG_CMSIS_DAP_V2 == version);
 
-  int interface = g_debugger->use_v2 ? g_debugger->v2_interface : g_debugger->v1_interface;
+  int interface = stlink ? g_debugger->stlink_interface :
+      (g_debugger->use_v2 ? g_debugger->v2_interface : g_debugger->v1_interface);
 
   { // Disconnect kernel driver
     struct usbdevfs_disconnect_claim dc;
@@ -258,12 +341,22 @@ void dbg_open(debugger_t *debugger, int version)
     int res = ioctl(g_debugger_fd, USBDEVFS_CLAIMINTERFACE, &interface);
     check(res >= 0, "ioctl(CLAIMINTERFACE): %d", res);
   }
+
+  if (stlink)
+    stlink_init();
 }
 
 //-----------------------------------------------------------------------------
 void dbg_close(void)
 {
-  int interface = g_debugger->use_v2 ? g_debugger->v2_interface : g_debugger->v1_interface;
+  bool stlink = g_debugger && (g_debugger->versions & DBG_STLINK_V2) &&
+      !(g_debugger->versions & (DBG_CMSIS_DAP_V1 | DBG_CMSIS_DAP_V2));
+
+  if (stlink)
+    stlink_exit_debug();
+
+  int interface = stlink ? g_debugger->stlink_interface :
+      (g_debugger->use_v2 ? g_debugger->v2_interface : g_debugger->v1_interface);
 
   { // Release interface
     int res = ioctl(g_debugger_fd, USBDEVFS_RELEASEINTERFACE, &interface);
@@ -276,7 +369,61 @@ void dbg_close(void)
 //-----------------------------------------------------------------------------
 int dbg_get_packet_size(void)
 {
+  if (g_debugger->versions & DBG_STLINK_V2)
+    return g_debugger->stlink_ep_size;
+
   return g_debugger->use_v2 ? g_debugger->v2_ep_size : g_debugger->v1_ep_size;
+}
+
+//-----------------------------------------------------------------------------
+bool dbg_is_stlink(void)
+{
+  return g_debugger && (0 != (g_debugger->versions & DBG_STLINK_V2));
+}
+
+//-----------------------------------------------------------------------------
+char *dbg_get_serial(void)
+{
+  return g_debugger ? g_debugger->serial : "";
+}
+
+//-----------------------------------------------------------------------------
+void dbg_stlink_write(uint8_t *data, int size)
+{
+  struct usbdevfs_bulktransfer bulk =
+  {
+    .ep      = g_debugger->stlink_tx_ep,
+    .len     = size,
+    .timeout = STLINK_BULK_TIMEOUT,
+    .data    = data,
+  };
+
+  int res = ioctl(g_debugger_fd, USBDEVFS_BULK, &bulk);
+
+  if (res < 0)
+    error_exit("ST-Link bulk write failed: %s", strerror(errno));
+
+  check(res == size, "incomplete ST-Link buffer TX: request = %d, actual = %d",
+      size, res);
+}
+
+//-----------------------------------------------------------------------------
+int dbg_stlink_read(uint8_t *data, int max_size)
+{
+  struct usbdevfs_bulktransfer bulk =
+  {
+    .ep      = g_debugger->stlink_rx_ep,
+    .len     = max_size,
+    .timeout = STLINK_BULK_TIMEOUT,
+    .data    = data,
+  };
+
+  int res = ioctl(g_debugger_fd, USBDEVFS_BULK, &bulk);
+
+  if (res < 0)
+    error_exit("ST-Link bulk read failed: %s", strerror(errno));
+
+  return res;
 }
 
 //-----------------------------------------------------------------------------

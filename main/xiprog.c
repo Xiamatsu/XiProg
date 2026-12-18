@@ -301,11 +301,18 @@ static void print_debugger_info(debugger_t *debugger)
 
   strcat(str, ", ");
 
-  if (debugger->versions & DBG_CMSIS_DAP_V1)
-    strcat(str, "1");
+  if (debugger->versions & DBG_STLINK_V2)
+  {
+    strcat(str, "ST-Link V2");
+  }
+  else
+  {
+    if (debugger->versions & DBG_CMSIS_DAP_V1)
+      strcat(str, "1");
 
-  if (debugger->versions & DBG_CMSIS_DAP_V2)
-    strcat(str, "2");
+    if (debugger->versions & DBG_CMSIS_DAP_V2)
+      strcat(str, "2");
+  }
 
   strcat(str, ")\n");
 
@@ -356,7 +363,7 @@ static void reconnect_debugger(void)
 //-----------------------------------------------------------------------------
 static void print_help(char *name)
 {
-  message("CMSIS-DAP SWD programmer. Built " __DATE__ " " __TIME__ ".\n\n");
+  message("CMSIS-DAP / ST-Link V2 SWD programmer. Built " __DATE__ " " __TIME__ ".\n\n");
 
   if (g_target)
   {
@@ -374,7 +381,7 @@ static void print_help(char *name)
       "Options:\n"
       "  -h, --help                 print this help message and exit\n"
       "  -b, --verbose              print verbose messages\n"
-      "  -d, --version <version>    use a specified CMSIS-DAP version (default is best available)\n"
+      "  -d, --version <version>    use a specified debugger version: 1, 2 (CMSIS-DAP) or 3 (ST-Link)\n"
       "  -x, --reset <duration>     assert the reset pin before any other operation (duration in ms)\n"
       "  -e, --erase                perform a chip erase before programming\n"
       "  -p, --program              program the chip\n"
@@ -503,13 +510,20 @@ int main(int argc, char **argv)
 
     for (int i = 0; i < n_debuggers; i++)
     {
-      char ver[8] = "";
+      char ver[32] = "";
 
-      if (debuggers[i].versions & DBG_CMSIS_DAP_V1)
-        strcat(ver, "1");
+      if (debuggers[i].versions & DBG_STLINK_V2)
+      {
+        strcat(ver, "ST-Link V2");
+      }
+      else
+      {
+        if (debuggers[i].versions & DBG_CMSIS_DAP_V1)
+          strcat(ver, "1");
 
-      if (debuggers[i].versions & DBG_CMSIS_DAP_V2)
-        strcat(ver, "2");
+        if (debuggers[i].versions & DBG_CMSIS_DAP_V2)
+          strcat(ver, "2");
+      }
 
       message("  %d: %s - %s %s (%s)\n", i, debuggers[i].serial, debuggers[i].manufacturer, debuggers[i].product, ver);
     }
@@ -561,23 +575,47 @@ int main(int argc, char **argv)
     error_exit("more than one debugger found, please specify a serial number");
 
   if (-1 == g_version)
-    g_version = (debuggers[debugger].versions & DBG_CMSIS_DAP_V2) ? DBG_CMSIS_DAP_V2 : DBG_CMSIS_DAP_V1;
+  {
+    if (debuggers[debugger].versions & DBG_CMSIS_DAP_V2)
+      g_version = DBG_CMSIS_DAP_V2;
+    else if (debuggers[debugger].versions & DBG_CMSIS_DAP_V1)
+      g_version = DBG_CMSIS_DAP_V1;
+    else if (debuggers[debugger].versions & DBG_STLINK_V2)
+      g_version = DBG_STLINK_V2;
+    else
+      error_exit("selected debugger has no supported versions");
+  }
   else if (1 == g_version)
+  {
     g_version = DBG_CMSIS_DAP_V1;
+  }
   else if (2 == g_version)
+  {
     g_version = DBG_CMSIS_DAP_V2;
+  }
+  else if (3 == g_version)
+  {
+    g_version = DBG_STLINK_V2;
+  }
   else
-    error_exit("unsupported CMSIS-DAP version: %d", g_version);
+  {
+    error_exit("unsupported debugger version: %d", g_version);
+  }
 
   if (0 == (g_version & debuggers[debugger].versions))
-    error_exit("selected debugger does not support this CMSIS-DAP version");
+    error_exit("selected debugger does not support this debugger version");
 
   dbg_open(&debuggers[debugger], g_version);
 
   g_debugger_open = true;
 
   print_debugger_info(&debuggers[debugger]);
-  verbose("Using CMSIS-DAP v%d\n", (DBG_CMSIS_DAP_V1 == g_version) ? 1 : 2);
+
+  if (dbg_is_stlink())
+    verbose("Using ST-Link V2\n");
+  else
+    verbose("Using CMSIS-DAP v%d\n", (DBG_CMSIS_DAP_V1 == g_version) ? 1 : 2);
+
   print_clock_freq(g_clock);
 
   reconnect_debugger();

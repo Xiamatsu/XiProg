@@ -3,6 +3,7 @@ UNAME ?= $(shell uname)
 
 SRCS = \
   ./main/dap.c \
+  ./main/stlink.c \
   ./main/utils.c \
   ./main/xiprog.c \
   ./targets/target.c \
@@ -17,6 +18,7 @@ SRCS = \
 HDRS = \
   ./main/dap.h \
   ./main/dbg.h \
+  ./main/stlink.h \
   ./main/utils.h \
   ./main/xiprog.h \
   ./targets/target.h

@@ -14,6 +14,7 @@
 
 #define DBG_CMSIS_DAP_V1   (1 << 1)
 #define DBG_CMSIS_DAP_V2   (1 << 2)
+#define DBG_STLINK_V2      (1 << 3)
 
 /*- Types -------------------------------------------------------------------*/
 typedef struct
@@ -40,6 +41,11 @@ typedef struct
   int      v2_ep_size;
   int      v2_tx_ep;
   int      v2_rx_ep;
+
+  int      stlink_interface;
+  int      stlink_ep_size;
+  int      stlink_tx_ep;
+  int      stlink_rx_ep;
 } debugger_t;
 
 /*- Prototypes --------------------------------------------------------------*/
@@ -48,6 +54,11 @@ void dbg_open(debugger_t *debugger, int version);
 void dbg_close(void);
 int dbg_get_packet_size(void);
 int dbg_dap_cmd(uint8_t *data, int resp_size, int req_size);
+
+bool dbg_is_stlink(void);
+char *dbg_get_serial(void);
+void dbg_stlink_write(uint8_t *data, int size);
+int dbg_stlink_read(uint8_t *data, int max_size);
 
 #endif // _DBG_H_
 
