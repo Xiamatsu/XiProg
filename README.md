@@ -58,7 +58,7 @@ target: py32system
 - py32f002a,f003,f030 - 0x0D80( 3456) bytes at 0x1FFF0000 (page 128 byte).
 - py32f040,f071,f072  - 0x2F00(12035) bytes at 0x1FFF0000 (page 256 byte).
 - functions  (lock,unlock,erase,program,read,read optr)
-- offset and size option is supported fo erase. 
+- offset and size option is supported for erase. 
 
 ## Dependencies
 
