@@ -77,6 +77,7 @@ static target_options_t g_target_options =
   .offset       = -1,
   .size         = -1,
   .fuse_cmd     = NULL,
+  .extra        = false,
 };
 
 /*- Implementations ---------------------------------------------------------*/
@@ -462,7 +463,13 @@ static void parse_command_line(int argc, char **argv)
       case 'c': g_clock = strtoul(optarg, NULL, 0) * 1000; break;
       case 'b': g_verbose = true; break;
       case 'd': g_version = strtoul(optarg, NULL, 0); break;
-      case 'o': g_target_options.offset = (uint32_t)strtoul(optarg, NULL, 0); break;
+      case 'o': 
+          g_target_options.offset = (uint32_t)strtoul(optarg, NULL, 0); 
+          if ( g_target_options.offset > 0xFFFFF ) {
+              g_target_options.extra = true;
+              g_target_options.offset &= 0xFFFFF;
+          }
+          break;
       case 'z': g_target_options.size = (uint32_t)strtoul(optarg, NULL, 0); break;
       case 'F': g_target_options.fuse_cmd = optarg; break;
       default: exit(1); break;

@@ -12,7 +12,7 @@
 #include "dap.h"
 
 /*- Definitions -------------------------------------------------------------*/
-#define FLASH_ADDR             0x1FFF0000
+#define FLASH_ADDR             ((uint32_t)0x1FFF0000)
 //#define FLASH_PAGE_SIZE        256
 
 #define DHCSR                  0xe000edf0
@@ -91,7 +91,7 @@
 #define FLASH_CR_OPT_LOCK      (1 << 30)
 #define FLASH_CR_LOCK          (1 << 31)
 
-#define FLASH_OPTR_RDP_MASK    0x000000ff
+#define FLASH_OPTR_RDP_MASK    ((uint32_t)0x000000ff)
 
 #define STATUS_INTERVAL        2 // pages
 
@@ -102,9 +102,11 @@ typedef struct
   char      *family;
   char      *name;
   uint32_t  flash_size;
+  uint32_t  max_flash_size;
   uint32_t  page_size;
   uint32_t  flash_syskeyr;
   uint32_t  flash_syscr;
+  uint32_t  tag_addr;
   uint32_t  hsi_trim_24m;
   uint32_t  options_optr;
   uint32_t  flash_const;
@@ -114,8 +116,8 @@ typedef struct
 /*- Variables ---------------------------------------------------------------*/
 static device_t devices[] =
 {
-  { 0x60001000, "py32system", "PY32F030x", 0x0D80, 128, 0x4002229C, 0x4002239C, 0x1FFF0F10, 0x1FFF0E80, 0x1FFF0F6C, 4 },
-  { 0x06188061, "py32system", "PY32F040x", 0x2F00, 256, 0x400222B8, 0x400222BC, 0x1FFF3220, 0x1FFF3100, 0x1FFF32D8, 8 },
+  { 0x60001000, "py32system", "PY32F030x", 0x0D80, 0x1000, 128, 0x4002229C, 0x4002239C, 0x1FFF0D80, 0x1FFF0F10, 0x1FFF0E80, 0x1FFF0F6C, 4 },
+  { 0x06188061, "py32system", "PY32F040x", 0x2F00, 0x3800, 256, 0x400222B8, 0x400222BC, 0x1FFF2F00, 0x1FFF3220, 0x1FFF3100, 0x1FFF32D8, 8 },
 };
 
 static device_t target_device;
@@ -159,13 +161,13 @@ static void target_select(target_options_t *options)
     sleep_ms(10);
 
     idcode = dap_read_word(DBG_IDCODE);
-    verbose("test4 \n");
+    //verbose("test4 \n");
     
     for (int i = 0; i < ARRAY_SIZE(devices); i++) {
         if (devices[i].idcode != idcode)
             continue;
 
-        tagaddress = FLASH_ADDR + devices[i].flash_size;    
+        tagaddress = devices[i].tag_addr;    
         ts = (char *)malloc(20);
         ts[0] = 'P'; ts[1] = 'Y'; ts[2] = '3'; ts[3] = '2'; ts[4] = 'F'; ts[5] = '0';     
         k = 6;
@@ -231,12 +233,15 @@ static void target_select(target_options_t *options)
         dap_write_word( FLASH_PRGTPE, ( code >> 0 ) & 0xFFFF );
         dap_write_word( FLASH_PRETPE, ( code >> 16 ) & 0xFFFF );
 
-        verbose("Target at tag: %s %6d byte sysflash\n", devices[i].name, devices[i].flash_size);
-        
         target_device = devices[i];
         target_options = *options;
 
+        if ( target_options.extra ) target_device.flash_size = target_device.max_flash_size;
+
         target_check_options(&target_options, target_device.flash_size, target_device.page_size);
+
+        verbose("Target at tag: %s - 0x%04x(%d) byte sysflash\n", target_device.name, target_device.flash_size, target_device.flash_size);
+        //verbose("offset = 0x%08x; size = 0x%08x\n", target_options.offset, target_options.size );
 
         locked = (0xaa != (dap_read_word(target_device.options_optr) & FLASH_OPTR_RDP_MASK));
 
@@ -276,17 +281,18 @@ static void target_deselect(void)
 
 //-----------------------------------------------------------------------------
 static void target_erase(void) {
-    //error_exit("erase - not supported for this target");
-    uint32_t addr = FLASH_ADDR;
-    //uint32_t offs = 0;
+    uint32_t addr = FLASH_ADDR + target_options.offset;
     uint32_t number_of_pages;
-    //uint32_t *buf = (uint32_t *)target_options.file_data;
-    //uint32_t size = target_options.file_size;
-    uint32_t size = target_device.flash_size;
-    //int      word_size = target_device.page_size / sizeof(uint32_t);
-
+    uint32_t size = target_options.size;
+    
     if (locked)
         error_exit("target is locked, unlock is necessary");
+    
+    //  chech  size
+    if ( size > (target_device.flash_size - target_options.offset) ) {
+        size = target_device.flash_size - target_options.offset;
+        verbose( "Srink size for erase:  0x%04x\n", size );
+    }   
 
     number_of_pages = (size + target_device.page_size - 1) / target_device.page_size;
 
@@ -300,7 +306,7 @@ static void target_erase(void) {
 
         dap_write_word(target_device.flash_syscr, 0);
         if (0 == (page % STATUS_INTERVAL))
-          verbose(".");
+            verbose(".");
     }
 }
 
@@ -435,6 +441,11 @@ static void target_read(void) {
     if (locked)
         error_exit("target is locked, unlock is necessary");
 
+    if ( size > (target_device.flash_size - target_options.offset) ) {
+        size = target_device.flash_size - target_options.offset;
+        verbose( "\nSrink size for read:  0x%04x\n", size );
+    }   
+
     while (size) {
         dap_read_block(addr, &buf[offs], target_device.page_size);
 
@@ -467,7 +478,7 @@ static int target_fuse_read(int section, uint8_t *data) {
 }
 
 //-----------------------------------------------------------------------------
-static void target_fuse_write(int section, uint8_t *data) {
+static void target_fuse_write(int, uint8_t*) {
     error_exit("fuse change - not supported for this target, only read OPTR and lock/unlock");
 }
 

@@ -55,11 +55,10 @@ target: py32f040
 target: py32system
 
 - new target.
-- py32f002a,f003,f030 -  3456 byte at 0x1FFF0000 (page 128 byte).
-- py32f040,f071,f072  - 12035 byte at 0x1FFF0000 (page 256 byte).
+- py32f002a,f003,f030 - 0x0D80( 3456) bytes at 0x1FFF0000 (page 128 byte).
+- py32f040,f071,f072  - 0x2F00(12035) bytes at 0x1FFF0000 (page 256 byte).
 - functions  (lock,unlock,erase,program,read,read optr)
-- offset option is supported (it is a multiple of the page size). 
-
+- offset and size option is supported fo erase. 
 
 ## Dependencies
 
@@ -89,7 +88,7 @@ Options:
   -t, --target <name>        specify a target type (use '-t list' for a list of supported target types)
   -l, --list                 list all available debuggers
   -s, --serial <number>      use a debugger with a specified serial number
-  -c, --clock <freq>         interface clock frequency in kHz (default 16000)
+  -c, --clock <freq>         interface clock frequency in kHz (default 24000)
   -o, --offset <offset>      offset for the operation
   -z, --size <size>          size for the operation
   -F, --fuse <options>       operations on the fuses (use '-F help' for details)
